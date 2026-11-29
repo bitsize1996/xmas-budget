@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Xmas Budget</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Xmas Budget"><meta name="theme-color" content="#b3122e">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<style id="app-style">
+/* VOICE: warm, practical money tool for a family Christmas
+   IDEA: the handwritten palengke listahan, ticked off item by item
+   PICTURE: the live list itself, under a parol-red header with the money left
+   COLOUR and TYPE: parol red, star gold accent, white ground; Outfit
+   LAYOUT: one column, sticky tabs, cards that stack on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140c0e);--ink:light-dark(#1d1416,#f6eee9);--mute:light-dark(#6d5f61,#b9a8a6);--line:light-dark(#eadfdc,#3a2a2c);--card:light-dark(#fff,#1e1315);--red:light-dark(#b3122e,#e0485d);--redink:#fff;--gold:#f2b705;--tue:light-dark(#fff1d6,#3b2a08);--tueink:light-dark(#7a4b00,#ffcf6a);--paid:light-dark(#e4f4ea,#123020);--paidink:light-dark(#146c3a,#7fe0a6);--over:light-dark(#c8102e,#ff7a8a);--under:light-dark(#0f7a5c,#6fe0bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--red);color:var(--redink);padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px) 26px;position:relative;overflow:hidden}
+.top h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.05;font-weight:800;text-wrap:balance;max-width:14ch}
+.top p{margin:4px 0 0;opacity:.85;font-size:15px}
+.left{margin-top:18px}.left small{display:block;font-size:14px;opacity:.85}.left b{font-size:clamp(34px,10vw,52px);line-height:1;font-weight:800;white-space:nowrap}
+.parol{position:absolute;right:-18px;top:-10px;width:170px;height:170px;opacity:.95;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.stats div{background:var(--bg);padding:12px 14px}.stats small{display:block;color:var(--mute);font-size:13px}.stats b{font-size:19px;white-space:nowrap}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:14px max(5vw,16px) 120px;max-width:820px;margin:0 auto}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.chip[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.group{margin:18px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.item{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+.item.tue{background:var(--tue)}.item.paid{background:var(--paid)}
+.name{font-weight:600;font-size:17px;line-height:1.25;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.meta{grid-column:1/-1;color:var(--mute);font-size:14px}
+.row{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{font-size:13px;font-weight:600;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.pill.t{background:var(--gold);color:#3a2600}.pill.o{color:var(--over)}.pill.u{color:var(--under)}
+.paybtn{min-height:44px;min-width:88px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.paid .paybtn{background:var(--paidink);color:#fff;border-color:transparent}
+.price{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.price input,.f input,.f select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.price input{width:108px}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+.add{position:fixed;right:max(5vw,16px);bottom:calc(18px + env(safe-area-inset-bottom));min-height:54px;padding:0 22px;border-radius:99px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(80,0,10,.3);z-index:6}
+.sheet{position:fixed;inset:0;background:rgba(10,4,5,.5);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet form{background:var(--bg);width:min(560px,100%);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 10px;font-size:22px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.f .w{grid-column:1/-1}
+.acts{display:flex;gap:8px;margin-top:14px}.acts button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.acts .go{background:var(--red);color:#fff;border-color:var(--red)}.acts .del{flex:0 0 auto;padding:0 14px;color:var(--over)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:24px}.tools button,.tools label{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;cursor:pointer}.tools input{display:none}
+.status{font-size:13px;color:var(--mute);text-align:center;margin-top:20px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.parol{width:120px;height:120px;right:-24px}}
+@media(prefers-reduced-motion:no-preference){.parol{animation:sway 6s ease-in-out infinite;transform-origin:50% 0}@keyframes sway{50%{transform:rotate(4deg)}}}
+</style></head><body>
+<div id="app"></div>
+<script type="application/json" id="state">{"updated":0,"items":[
+{"id":1,"name":"Green Gulaman","cat":"Handa","used":"Buko Pandan","unit":"pack","qty":11,"price":20,"tue":3,"actual":null,"paid":false},
+{"id":2,"name":"Pandan Condensed Milk","cat":"Handa","used":"Buko Pandan","unit":"can","qty":11,"price":70,"tue":3,"actual":null,"paid":false},
+{"id":3,"name":"Nestle Cream","cat":"Handa","used":"Buko Pandan, Graham Mango, Graham Chocolate","unit":"pack","qty":34,"price":75,"tue":8,"actual":null,"paid":false},
+{"id":4,"name":"Corn","cat":"Handa","used":"Buko Pandan","unit":"can","qty":3,"price":50,"tue":1,"actual":null,"paid":false},
+{"id":5,"name":"Cheese","cat":"Handa","used":"Buko Pandan, Spaghetti","unit":"box","qty":5,"price":55,"tue":1,"actual":null,"paid":false},
+{"id":6,"name":"Graham Crackers","cat":"Handa","used":"Graham Mango, Graham Chocolate","unit":"pack","qty":19,"price":55,"tue":3,"actual":null,"paid":false},
+{"id":7,"name":"Mango Condensed Milk","cat":"Handa","used":"Graham Mango","unit":"can","qty":7,"price":75,"tue":1,"actual":null,"paid":false},
+{"id":8,"name":"Mango (fruit)","cat":"Handa","used":"Graham Mango","unit":"pcs","qty":3,"price":60,"tue":1,"actual":null,"paid":false},
+{"id":9,"name":"Mango Syrup","cat":"Handa","used":"Graham Mango","unit":"pcs","qty":1,"price":350,"tue":0,"actual":null,"paid":false},
+{"id":10,"name":"Dark Chocolate","cat":"Handa","used":"Graham Chocolate","unit":"pack","qty":5,"price":170,"tue":1,"actual":null,"paid":false},
+{"id":11,"name":"Condensed Milk","cat":"Handa","used":"Graham Chocolate","unit":"can","qty":5,"price":50,"tue":1,"actual":null,"paid":false},
+{"id":12,"name":"Jersey Chocolate","cat":"Handa","used":"Graham Chocolate","unit":"can","qty":3,"price":75,"tue":1,"actual":null,"paid":false},
+{"id":13,"name":"Pasta with Sauce","cat":"Handa","used":"Spaghetti","unit":"pc","qty":4,"price":170,"tue":0,"actual":null,"paid":false},
+{"id":14,"name":"Giniling","cat":"Handa","used":"Spaghetti","unit":"kg","qty":2,"price":350,"tue":0,"actual":null,"paid":false},
+{"id":15,"name":"Hotdog","cat":"Handa","used":"Spaghetti","unit":"kg","qty":2,"price":200,"tue":0,"actual":null,"paid":false},
+{"id":16,"name":"Condensed Milk (small)","cat":"Handa","used":"Spaghetti","unit":"can","qty":2,"price":40,"tue":0,"actual":null,"paid":false},
+{"id":17,"name":"Bihon","cat":"Handa","used":"Pansit","unit":"kg","qty":3,"price":50,"tue":0,"actual":null,"paid":false},
+{"id":18,"name":"Carrots","cat":"Handa","used":"Pansit","unit":"kg","qty":1,"price":100,"tue":0,"actual":null,"paid":false},
+{"id":19,"name":"Sayote","cat":"Handa","used":"Pansit","unit":"kg","qty":1,"price":100,"tue":0,"actual":null,"paid":false},
+{"id":20,"name":"Beans","cat":"Handa","used":"Pansit","unit":"kg","qty":1,"price":100,"tue":0,"actual":null,"paid":false},
+{"id":21,"name":"Chicken Wings","cat":"Handa","used":"Wings","unit":"kg","qty":5,"price":250,"tue":2,"actual":null,"paid":false},
+{"id":22,"name":"Orange","cat":"Handa","used":"Wings","unit":"pcs","qty":9,"price":50,"tue":4,"actual":null,"paid":false},
+{"id":23,"name":"Cornstarch","cat":"Handa","used":"Wings","unit":"pack","qty":2,"price":50,"tue":1,"actual":null,"paid":false},
+{"id":24,"name":"Breading Mix","cat":"Handa","used":"Wings","unit":"pack","qty":4,"price":75,"tue":2,"actual":null,"paid":false},
+{"id":25,"name":"Mantika (cooking oil)","cat":"Handa","used":"Wings","unit":"btl","qty":2,"price":120,"tue":1,"actual":null,"paid":false},
+{"id":26,"name":"Coke Zero","cat":"Handa","used":"Drinks","unit":"L","qty":6,"price":86,"tue":2,"actual":null,"paid":false},
+{"id":27,"name":"Lumpia","cat":"Handa","used":"Lumpia & Cordon Bleu","unit":"pack","qty":6,"price":70,"tue":0,"actual":null,"paid":false},
+{"id":28,"name":"Cordon Bleu","cat":"Handa","used":"Lumpia & Cordon Bleu","unit":"pack","qty":6,"price":120,"tue":0,"actual":null,"paid":false},
+{"id":29,"name":"Sapin-Sapin (S)","cat":"Bilao","used":"Pay 2nd week of Dec (Dec 7–13)","unit":"bilao","qty":1,"price":1150,"tue":0,"actual":null,"paid":false},
+{"id":30,"name":"Biko Roll (M)","cat":"Bilao","used":"Pay 2nd week of Dec (Dec 7–13)","unit":"bilao","qty":1,"price":1200,"tue":0,"actual":null,"paid":false},
+{"id":31,"name":"Maja (M)","cat":"Bilao","used":"Pay 2nd week of Dec (Dec 7–13)","unit":"bilao","qty":1,"price":1000,"tue":0,"actual":null,"paid":false},
+{"id":32,"name":"Maja with Puto","cat":"Bilao","used":"Pay 2nd week of Dec (Dec 7–13) · price TBD","unit":"bilao","qty":1,"price":0,"tue":0,"actual":null,"paid":false}
+],"funds":[],"inaanak":[]}</script>
+<script id="app-script">
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso=(n,d)=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:d?2:0,maximumFractionDigits:2});
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?null:n};
+let S;
+try{S=JSON.parse($('#state').textContent)}catch(e){S={updated:0,items:[],funds:[],inaanak:[]}}
+const KEY='xmas-budget-2026';try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.items)S=c}catch(e){}
+const ui={tab:'list',filter:'all'};
+let saving='';
+const cost=i=>i.qty*i.price, acost=i=>i.actual==null?0:i.actual*i.qty;
+function totals(){
+  const funds=S.funds.reduce((a,f)=>a+(f.amount||0),0);
+  const handa=S.items.reduce((a,i)=>a+acost(i),0);
+  const kids=S.inaanak.reduce((a,k)=>a+(k.actual||0),0);
+  const est=S.items.reduce((a,i)=>a+cost(i),0);
+  const tue=S.items.reduce((a,i)=>a+(i.tue||0)*i.price,0);
+  const tuePaid=S.items.filter(i=>i.tue>0&&i.paid).length, tueN=S.items.filter(i=>i.tue>0).length;
+  return {funds,handa,kids,spent:handa+kids,left:funds-handa-kids,est,tue,tuePaid,tueN};
+}
+const parol=`<svg class="parol" viewBox="0 0 100 100" aria-hidden="true"><line x1="50" y1="0" x2="50" y2="16" stroke="#fff" stroke-width="1.5" opacity=".7"/><g transform="translate(50 52)"><polygon points="0,-34 9,-11 33,-11 14,4 21,28 0,14 -21,28 -14,4 -33,-11 -9,-11" fill="#f2b705"/><polygon points="0,-34 9,-11 0,0" fill="#fff" opacity=".35"/><polygon points="0,0 21,28 0,14" fill="#7a1020" opacity=".25"/><circle r="8" fill="#fff" opacity=".9"/></g><path d="M38 80 q-4 10 -8 16 M50 82 v16 M62 80 q4 10 8 16" stroke="#f2b705" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+function header(t){return `<header class="top">${parol}<h1>Christmas Budget 2026</h1><p>Handa · Inaanak · Pondo</p><div class="left"><small>Money left</small><b style="color:${t.left<0?'#ffd2d8':'#fff'}">${peso(t.left,1)}</b></div></header>
+<section class="stats"><div><small>Budget on hand</small><b>${peso(t.funds,1)}</b></div><div><small>Spent on handa</small><b>${peso(t.handa,1)}</b></div><div><small>Spent on inaanak</small><b>${peso(t.kids,1)}</b></div><div><small>Tuesday buys (est.)</small><b>${peso(t.tue)}</b></div></section>
+<nav class="tabs" role="tablist">${[['list','Listahan'],['funds','Funds'],['kids','Inaanak']].map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${ui.tab===k}">${l}</button>`).join('')}</nav>`}
+function itemCard(i){
+  let st='';if(i.actual!=null){const d=i.actual-i.price;st=d>0?`<span class="pill o">+${peso(d*i.qty,1)} over</span>`:d<0?`<span class="pill u">${peso(-d*i.qty,1)} under</span>`:`<span class="pill">on estimate</span>`}
+  return `<div class="item${i.paid?' paid':i.tue>0?' tue':''}"><button class="name" data-edit="${i.id}">${esc(i.name)}</button><button class="paybtn" data-pay="${i.id}" aria-pressed="${i.paid}">${i.paid?'✓ Paid':'Pay'}</button>
+<div class="meta">${esc(i.qty)} ${esc(i.unit)} · est ${peso(i.price)} each = <b>${peso(cost(i))}</b> · ${esc(i.used)}</div>
+<div class="row">${i.tue>0?`<span class="pill t">Tue: ${esc(i.tue)} ${esc(i.unit)}</span>`:''}<label class="price">Actual ₱<input inputmode="decimal" data-act="${i.id}" value="${i.actual??''}" placeholder="price"></label>${st}</div></div>`}
+function listView(t){
+  const f=ui.filter;
+  const pick=S.items.filter(i=>f==='all'||(f==='tue'&&i.tue>0)||(f==='unpaid'&&!i.paid)||(f==='paid'&&i.paid));
+  const cats=[...new Set(pick.map(i=>i.cat))];
+  return `<div class="filters">${[['all','All'],['tue',`Tuesday (${t.tuePaid}/${t.tueN})`],['unpaid','Not paid'],['paid','Paid']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+${pick.length?cats.map(c=>{const g=pick.filter(i=>i.cat===c);return `<div class="group">${esc(c)} · ${g.length} items · est ${peso(g.reduce((a,i)=>a+(f==='tue'?i.tue*i.price:cost(i)),0))}</div>`+g.map(itemCard).join('')}).join(''):'<p class="empty">Nothing here yet.</p>'}
+<p class="status">All items estimate ${peso(t.est)} · ${S.items.length} items</p>`}
+function fundsView(){return `<div class="group">Salary and other money received</div>${S.funds.length?S.funds.map((f,n)=>`<div class="item"><button class="name" data-fund="${n}">${peso(f.amount,1)}</button><span class="meta" style="grid-column:auto;text-align:right">${esc(f.date)}</span><div class="meta">${esc(f.note)}</div></div>`).join(''):'<p class="empty">No money logged yet. Tap “Add” each time a sahod comes in.</p>'}<div class="group">Backup</div><p class="meta">Your data lives only on this phone. Save a backup now and then (it goes to your Files app).</p><div class="tools"><button data-backup>Save backup</button><label>Restore backup<input type="file" accept="application/json,.json" id="restore"></label></div>`}
+function kidsView(){const c=S.inaanak.filter(k=>k.type==='Cash').reduce((a,k)=>a+(k.actual||0),0),g=S.inaanak.filter(k=>k.type==='Gift').reduce((a,k)=>a+(k.actual||0),0),p=S.inaanak.reduce((a,k)=>a+(k.planned||0),0);
+return `<div class="group">Planned ${peso(p,1)} · Cash ${peso(c,1)} · Gifts ${peso(g,1)}</div>${S.inaanak.length?S.inaanak.map((k,n)=>`<div class="item${k.given?' paid':''}"><button class="name" data-kid="${n}">${esc(k.name)}</button><button class="paybtn" data-given="${n}" aria-pressed="${!!k.given}">${k.given?'✓ Given':'Give'}</button><div class="meta">${esc(k.type)} · planned ${peso(k.planned,1)}${k.note?' · '+esc(k.note):''}</div><div class="row"><label class="price">Actual ₱<input inputmode="decimal" data-kact="${n}" value="${k.actual??''}" placeholder="amount"></label></div></div>`).join(''):'<p class="empty">No inaanak yet. Tap “Add” to list one.</p>'}`}
+function render(){const t=totals();$('#app').innerHTML=header(t)+`<main>${ui.tab==='list'?listView(t):ui.tab==='funds'?fundsView():kidsView()}${saving?`<p class="status">${esc(saving)}</p>`:''}</main><button class="add" data-add>+ Add</button><div class="sheet" id="sheet"></div>`}
+function field(l,n,v,o={}){return `<label class="${o.w?'w':''}">${l}${o.opts?`<select name="${n}">${o.opts.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input name="${n}" value="${esc(v??'')}" ${o.num?'inputmode="decimal"':''} ${o.type?`type="${o.type}"`:''} ${o.req?'required':''}>`}</label>`}
+function openSheet(kind,idx){
+  let title,body,obj;
+  if(kind==='item'){obj=idx!=null?S.items.find(i=>i.id===idx):{name:'',cat:'Handa',used:'',unit:'pc',qty:1,price:'',tue:0};title=idx!=null?'Edit item':'Add item';
+    body=field('Item','name',obj.name,{w:1,req:1})+field('Category','cat',obj.cat,{opts:['Handa','Bilao','Other']})+field('Unit','unit',obj.unit)+field('Total qty','qty',obj.qty,{num:1})+field('Est. price each (₱)','price',obj.price,{num:1})+field('Buy on Tuesday (qty, 0 = no)','tue',obj.tue,{num:1,w:1})+field('Used in / note','used',obj.used,{w:1})}
+  else if(kind==='fund'){obj=idx!=null?S.funds[idx]:{date:new Date().toISOString().slice(0,10),amount:'',note:''};title=idx!=null?'Edit money in':'Add money in';
+    body=field('Date','date',obj.date,{type:'date'})+field('Amount (₱)','amount',obj.amount,{num:1,req:1})+field('Note','note',obj.note,{w:1})}
+  else{obj=idx!=null?S.inaanak[idx]:{name:'',type:'Cash',planned:'',actual:null,note:''};title=idx!=null?'Edit inaanak':'Add inaanak';
+    body=field('Inaanak','name',obj.name,{w:1,req:1})+field('Gift or Cash','type',obj.type,{opts:['Cash','Gift']})+field('Planned (₱)','planned',obj.planned,{num:1})+field('Gift details / note','note',obj.note,{w:1})}
+  const sh=$('#sheet');sh.innerHTML=`<form data-kind="${kind}" data-idx="${idx??''}"><h2>${title}</h2><div class="f">${body}</div><div class="acts">${idx!=null?'<button type="button" class="del" data-del>Delete</button>':''}<button type="button" data-close>Cancel</button><button class="go">Save</button></div><p class="meta" id="confirm" hidden></p></form>`;sh.classList.add('on');sh.querySelector('input').focus();
+}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));saving='Saved on this phone'}catch(e){saving='Could not save: storage is full or blocked'}}
+function backup(){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='xmas-budget-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.backup!==undefined){backup()}else if(d.tab){ui.tab=d.tab;render()}else if(d.f){ui.filter=d.f;render()}
+  else if(d.pay){const i=S.items.find(x=>x.id==d.pay);i.paid=!i.paid;save();render()}
+  else if(d.given){const k=S.inaanak[d.given];k.given=!k.given;save();render()}
+  else if(d.add!==undefined){openSheet(ui.tab==='list'?'item':ui.tab==='funds'?'fund':'kid')}
+  else if(d.edit){openSheet('item',+d.edit)}else if(d.fund){openSheet('fund',+d.fund)}else if(d.kid){openSheet('kid',+d.kid)}
+  else if(d.close!==undefined){$('#sheet').classList.remove('on')}
+  else if(d.del!==undefined){const f=b.closest('form'),c=f.querySelector('#confirm');if(c.hidden){c.hidden=false;c.textContent='Tap Delete again to remove it for good.';return}
+    const k=f.dataset.kind,x=+f.dataset.idx;if(k==='item')S.items=S.items.filter(i=>i.id!==x);else if(k==='fund')S.funds.splice(x,1);else S.inaanak.splice(x,1);save();render()}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),k=f.dataset.kind,x=f.dataset.idx===''?null:+f.dataset.idx;
+  if(k==='item'){const o={name:v.name.trim(),cat:v.cat,unit:v.unit.trim()||'pc',qty:num(v.qty)||0,price:num(v.price)||0,tue:num(v.tue)||0,used:v.used.trim()};
+    if(x!=null)Object.assign(S.items.find(i=>i.id===x),o);else S.items.push({id:Math.max(0,...S.items.map(i=>i.id))+1,actual:null,paid:false,...o})}
+  else if(k==='fund'){const o={date:v.date,amount:num(v.amount)||0,note:v.note.trim()};if(x!=null)S.funds[x]=o;else S.funds.push(o)}
+  else{const o={name:v.name.trim(),type:v.type,planned:num(v.planned)||0,note:v.note.trim()};if(x!=null)Object.assign(S.inaanak[x],o);else S.inaanak.push({actual:null,given:false,...o})}
+  save();render()});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(t.id==='restore'&&t.files[0]){t.files[0].text().then(x=>{try{const o=JSON.parse(x);if(!o||!Array.isArray(o.items))throw 0;S={items:o.items,funds:o.funds||[],inaanak:o.inaanak||[],updated:Date.now()};save();saving='Backup restored';render()}catch(err){saving='That file is not a budget backup';render()}});return}
+  if(d.act){S.items.find(i=>i.id==d.act).actual=num(t.value);save();render()}
+  else if(d.kact){S.inaanak[d.kact].actual=num(t.value);save();render()}});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
